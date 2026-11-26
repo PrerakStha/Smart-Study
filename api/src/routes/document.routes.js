@@ -18,15 +18,14 @@ import {
 
 const router = Router();
 
-router.use(protect); // every document route needs a login
+router.use(protect); 
 
 router.get('/', listDocuments);
 router.get('/:id', getDocument);
 router.get('/:id/material', getDocumentMaterial);
 router.delete('/:id', deleteDocument);
 
-// Order matters: limit -> save file -> check contents -> check options -> handle.
-// discardUploadOnError last: deletes the saved file if any earlier step failed.
+
 router.post(
   '/upload',
   uploadLimiter,
