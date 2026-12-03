@@ -8,7 +8,12 @@ import {
 } from '../middleware/upload.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
 import { uploadOptionsSchema } from '../validators/document.validator.js';
-import { uploadDocument, listDocuments, getDocument } from '../controllers/document.controller.js';
+import {
+  uploadDocument,
+  listDocuments,
+  getDocument,
+  getDocumentMaterial,
+} from '../controllers/document.controller.js';
 
 const router = Router();
 
@@ -16,6 +21,7 @@ router.use(protect); // every document route needs a login
 
 router.get('/', listDocuments);
 router.get('/:id', getDocument);
+router.get('/:id/material', getDocumentMaterial);
 
 // Order matters: limit -> save file -> check contents -> check options -> handle.
 // discardUploadOnError last: deletes the saved file if any earlier step failed.
