@@ -2,12 +2,13 @@ import { Document } from '../models/Document.js';
 import { ProcessingError } from '../utils/ProcessingError.js';
 import { extractText } from './extraction/extractor.service.js';
 import { generateStudyMaterial } from './ai/gemini.service.js';
+import { saveStudyMaterial } from './studyMaterial.service.js';
 
 const MIN_TEXT_CHARS = 50; // below this there's nothing useful to generate from
-const MAX_TEXT_CHARS = 300_000; // keeps us inside the model's token limit
+const MAX_TEXT_CHARS = 150_000; // ~40k tokens: keeps requests small and inside quota
 
 // Runs in the background after the 202 response has been sent.
-// extract text -> generate -> mark ready (or failed, FR12 / NFR11)
+// extract text -> Gemini -> validate -> save -> mark ready (or failed, FR12 / NFR11)
 export async function processDocument(documentId) {
   const doc = await Document.findById(documentId).select('+fileUrl +extractedText');
   if (!doc) return;
@@ -24,18 +25,20 @@ export async function processDocument(documentId) {
     doc.extractedText = text;
     await doc.save();
 
-    const material = await generateStudyMaterial(text, doc.generate);
+    const { summary, quiz, flashcards } = doc.generate;
+    const material = await generateStudyMaterial(text, { summary, quiz, flashcards });
+    const result = await saveStudyMaterial(doc, material);
 
-    doc.questionCount = material.questionCount;
-    doc.flashcardCount = material.flashcardCount;
-    doc.summaryPreview = material.summaryPreview;
+    doc.questionCount = result.questionCount;
+    doc.flashcardCount = result.flashcardCount;
+    doc.summaryPreview = result.summaryPreview;
     doc.status = 'ready';
     doc.errorMessage = null;
     await doc.save();
   } catch (err) {
     console.error(`[processing] document ${documentId} failed:`, err.message);
     const message =
-      err instanceof ProcessingError ? err.message : 'Text extraction failed. Try again.';
+      err instanceof ProcessingError ? err.message : 'Something went wrong while processing. Try again.';
     await Document.updateOne({ _id: documentId }, { status: 'failed', errorMessage: message });
   }
 }

@@ -17,4 +17,14 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+
+  // Gemini (NFR6: server-side only, never sent to the browser)
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+  geminiBaseUrl: process.env.GEMINI_BASE_URL || undefined, // only for tests or a proxy
 };
+
+// Not fatal, so teammates working on other features can still run the server
+if (!env.geminiApiKey) {
+  console.warn('GEMINI_API_KEY is not set: uploads work, but generation will fail.');
+}

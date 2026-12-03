@@ -4,9 +4,20 @@ import { Document } from '../models/Document.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { startProcessing } from '../services/generation.service.js';
+import { getStudyMaterial } from '../services/studyMaterial.service.js';
 
 const cleanName = (name) =>
   path.basename(name).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 255) || 'untitled';
+
+// Filtering by userId means other users' documents look like they don't exist (NFR8)
+async function findOwnedDocument(req) {
+  const { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) throw new ApiError(404, 'Document not found');
+
+  const document = await Document.findOne({ _id: id, userId: req.user._id });
+  if (!document) throw new ApiError(404, 'Document not found');
+  return document;
+}
 
 // POST /api/documents/upload  (FR4-FR6, FR8)
 // By the time we get here: authenticated, rate-limited, file saved + verified, options validated.
@@ -34,7 +45,7 @@ export const uploadDocument = asyncHandler(async (req, res) => {
   startProcessing(doc._id);
 });
 
-// GET /api/documents  (FR7) - only the logged-in user's documents (NFR8)
+// GET /api/documents  (FR7)
 export const listDocuments = asyncHandler(async (req, res) => {
   const documents = await Document.find({ userId: req.user._id })
     .sort({ uploadedAt: -1 })
@@ -45,12 +56,21 @@ export const listDocuments = asyncHandler(async (req, res) => {
 
 // GET /api/documents/:id
 export const getDocument = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-  if (!mongoose.isValidObjectId(id)) throw new ApiError(404, 'Document not found');
-
-  // Filtering by userId means other users' documents look like they don't exist
-  const document = await Document.findOne({ _id: id, userId: req.user._id });
-  if (!document) throw new ApiError(404, 'Document not found');
-
+  const document = await findOwnedDocument(req);
   res.json({ success: true, data: { document } });
+});
+
+// GET /api/documents/:id/material  (FR13): summary + quiz questions + flashcards
+export const getDocumentMaterial = asyncHandler(async (req, res) => {
+  const document = await findOwnedDocument(req);
+
+  if (document.status === 'processing') {
+    throw new ApiError(409, 'This document is still being processed. Try again shortly.');
+  }
+  if (document.status === 'failed') {
+    throw new ApiError(409, document.errorMessage || 'Generation failed for this document.');
+  }
+
+  const material = await getStudyMaterial(document._id);
+  res.json({ success: true, data: { document, ...material } });
 });
