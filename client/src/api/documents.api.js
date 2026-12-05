@@ -28,3 +28,8 @@ export async function uploadDocument(file, options, onProgress) {
   });
   return res.data.data.document;
 }
+// DELETE /documents/:id -> { success: true }
+export async function deleteDocument(id) {
+  if (USE_MOCK) return undefined;
+  await api.delete(`/documents/${id}`);
+}
