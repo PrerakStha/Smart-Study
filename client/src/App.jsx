@@ -2,8 +2,11 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './hooks/useAuth';
 import AuthPage from './pages/AuthPage';
 import WorkspacePage from './pages/WorkspacePage';
+import SummaryPage from './pages/SummaryPage';
+import QuizPage from './pages/QuizPage';
+import FlashcardsPage from './pages/FlashcardsPage';
+import StudyListPage from './pages/StudyListPage';
 import ComingSoonPage from './pages/ComingSoonPage';
-import DashboardPage from './pages/DashboardPage';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute, { FullScreenSpinner } from './components/layout/ProtectedRoute';
 
@@ -22,10 +25,12 @@ export default function App() {
       {/* Everything inside here needs a login and gets the navbar */}
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
         <Route path="/workspace" element={<WorkspacePage />} />
-        <Route path="/quizzes" element={<ComingSoonPage title="Quizzes" />} />
-        <Route path="/flashcards" element={<ComingSoonPage title="Flashcards" />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/documents/:id/summary" element={<ComingSoonPage title="Summary" />} />
+        <Route path="/quizzes" element={<StudyListPage kind="quiz" />} />
+        <Route path="/flashcards" element={<StudyListPage kind="flashcards" />} />
+        <Route path="/dashboard" element={<ComingSoonPage title="Dashboard" />} />
+        <Route path="/documents/:id/summary" element={<SummaryPage />} />
+        <Route path="/documents/:id/quiz" element={<QuizPage />} />
+        <Route path="/documents/:id/flashcards" element={<FlashcardsPage />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/workspace" replace />} />

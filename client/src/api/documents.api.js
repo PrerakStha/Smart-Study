@@ -28,3 +28,13 @@ export async function uploadDocument(file, options, onProgress) {
   });
   return res.data.data.document;
 }
+
+// GET /documents/:id/material -> { data: { document, summary, quiz, flashcards } }
+// summary: { content, keyPoints[] } | null
+// quiz:    { id, title, questions: [{ id, questionText, options[4], correctIndex, explanation, topic }] } | null
+// flashcards: [{ id, front, back }]
+export async function getDocumentMaterial(id) {
+  if (USE_MOCK) return mock.getMaterial(id);
+  const res = await api.get(`/documents/${id}/material`);
+  return res.data.data;
+}
