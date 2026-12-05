@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 const BADGES = {
   processing: ['Processing', 'bg-brand/20 text-brand'],
   ready: ['Ready', 'bg-emerald-500/15 text-emerald-400'],
@@ -13,8 +15,22 @@ function meta(doc) {
   return parts.length ? parts.join(' · ') : 'No material generated';
 }
 
-function DocumentRow({ doc }) {
+function DocumentRow({ doc, onDelete }) {
   const [label, badgeClass] = BADGES[doc.status] || BADGES.failed;
+  const [busy, setBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  const handleDelete = async () => {
+    if (!window.confirm(`Delete "${doc.fileName}"? This also removes its summary, quiz and flashcards.`)) return;
+    setBusy(true);
+    setDeleteError('');
+    try {
+      await onDelete(doc.id);
+    } catch (err) {
+      setDeleteError(err.response?.data?.message || 'Could not delete. Try again.');
+      setBusy(false);
+    }
+  };
 
   return (
     <li className="flex items-center gap-4">
@@ -31,15 +47,29 @@ function DocumentRow({ doc }) {
         ) : (
           <p className="mt-1 truncate text-xs text-zinc-400">{meta(doc)}</p>
         )}
+        {deleteError && <p role="alert" className="mt-1 text-xs text-red-300">{deleteError}</p>}
       </div>
 
       <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${badgeClass}`}>{label}</span>
+
+      {onDelete && (
+        <button
+          type="button"
+          onClick={handleDelete}
+          disabled={busy || doc.status === 'processing'}
+          aria-label={`Delete ${doc.fileName}`}
+          title={doc.status === 'processing' ? 'Wait until processing finishes' : 'Delete'}
+          className="shrink-0 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {busy ? 'Deleting…' : 'Delete'}
+        </button>
+      )}
     </li>
   );
 }
 
 // FR7: list of the user's documents with status and generated counts
-export default function DocumentList({ documents, loading, error }) {
+export default function DocumentList({ documents, loading, error, onDelete }) {
   return (
     <section className="rounded-2xl border border-line bg-card p-6">
       <h2 className="mb-6 text-xl font-bold">My documents</h2>
@@ -59,7 +89,7 @@ export default function DocumentList({ documents, loading, error }) {
       {!loading && documents.length > 0 && (
         <ul className="space-y-6">
           {documents.map((doc) => (
-            <DocumentRow key={doc.id} doc={doc} />
+            <DocumentRow key={doc.id} doc={doc} onDelete={onDelete} />
           ))}
         </ul>
       )}
