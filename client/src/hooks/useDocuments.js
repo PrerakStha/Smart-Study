@@ -36,5 +36,11 @@ export function useDocuments() {
     setDocuments((prev) => [doc, ...prev.filter((d) => d.id !== doc.id)]);
   }, []);
 
-  return { documents, loading, error, refresh, addDocument };
+  // Delete a document on the server, then remove it from the list
+  const removeDocument = useCallback(async (id) => {
+    await documentsApi.deleteDocument(id);
+    setDocuments((prev) => prev.filter((d) => d.id !== id));
+  }, []);
+
+  return { documents, loading, error, refresh, addDocument, removeDocument };
 }
