@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 const BADGES = {
   processing: ['Processing', 'bg-brand/20 text-brand'],
@@ -13,6 +14,29 @@ function meta(doc) {
   if (doc.flashcardCount > 0) parts.push(`${doc.flashcardCount} cards`);
   if (doc.summaryPreview) parts.push('summary');
   return parts.length ? parts.join(' · ') : 'No material generated';
+}
+
+// Links to whatever was generated for a ready document
+function StudyLinks({ doc }) {
+  const links = [];
+  if (doc.summaryPreview) links.push(['Summary', `/documents/${doc.id}/summary`]);
+  if (doc.questionCount > 0) links.push(['Quiz', `/documents/${doc.id}/quiz`]);
+  if (doc.flashcardCount > 0) links.push(['Flashcards', `/documents/${doc.id}/flashcards`]);
+  if (links.length === 0) return null;
+
+  return (
+    <div className="mt-2.5 flex flex-wrap gap-2">
+      {links.map(([label, to]) => (
+        <Link
+          key={label}
+          to={to}
+          className="rounded-md border border-line px-2.5 py-1 text-xs font-medium text-brand transition hover:bg-brand/10"
+        >
+          {label}
+        </Link>
+      ))}
+    </div>
+  );
 }
 
 function DocumentRow({ doc, onDelete }) {
@@ -33,7 +57,7 @@ function DocumentRow({ doc, onDelete }) {
   };
 
   return (
-    <li className="flex items-center gap-4">
+    <li className="flex items-start gap-4">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-field text-[0.65rem] font-bold text-zinc-400">
         {doc.fileType.toUpperCase()}
       </div>
@@ -48,6 +72,7 @@ function DocumentRow({ doc, onDelete }) {
           <p className="mt-1 truncate text-xs text-zinc-400">{meta(doc)}</p>
         )}
         {deleteError && <p role="alert" className="mt-1 text-xs text-red-300">{deleteError}</p>}
+        {doc.status === 'ready' && <StudyLinks doc={doc} />}
       </div>
 
       <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${badgeClass}`}>{label}</span>
