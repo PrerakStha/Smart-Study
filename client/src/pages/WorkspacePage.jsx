@@ -7,7 +7,7 @@ import { useDocuments } from '../hooks/useDocuments';
 import { uploadDocument } from '../api/documents.api';
 
 export default function WorkspacePage() {
-  const { documents, loading, error, addDocument } = useDocuments();
+  const { documents, loading, error, addDocument, removeDocument } = useDocuments();
 
   const [file, setFile] = useState(null);
   const [options, setOptions] = useState({ summary: true, quiz: true, flashcards: true });
@@ -78,7 +78,7 @@ export default function WorkspacePage() {
 
       {/* Right: documents + summary */}
       <aside className="space-y-5">
-        <DocumentList documents={documents} loading={loading} error={error} />
+        <DocumentList documents={documents} loading={loading} error={error} onDelete={removeDocument} />
         <SummaryPreview document={latestSummary} />
       </aside>
     </main>
