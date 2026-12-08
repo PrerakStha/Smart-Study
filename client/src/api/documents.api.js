@@ -28,3 +28,19 @@ export async function uploadDocument(file, options, onProgress) {
   });
   return res.data.data.document;
 }
+
+// DELETE /documents/:id -> { success: true }
+export async function deleteDocument(id) {
+  if (USE_MOCK) return undefined;
+  await api.delete(`/documents/${id}`);
+}
+
+// GET /documents/:id/material -> { data: { document, summary, quiz, flashcards } }
+// summary: { content, keyPoints[] } | null
+// quiz:    { id, title, questions: [{ id, questionText, options[4], correctIndex, explanation, topic }] } | null
+// flashcards: [{ id, front, back }]
+export async function getDocumentMaterial(id) {
+  if (USE_MOCK) return mock.getMaterial(id);
+  const res = await api.get(`/documents/${id}/material`);
+  return res.data.data;
+}

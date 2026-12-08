@@ -4,7 +4,8 @@ import { Document } from '../models/Document.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { startProcessing } from '../services/generation.service.js';
-import { getStudyMaterial } from '../services/studyMaterial.service.js';
+import { removeFile } from '../services/storage/index.js';
+import { getStudyMaterial, deleteStudyMaterial } from '../services/studyMaterial.service.js';
 
 const cleanName = (name) =>
   path.basename(name).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 255) || 'untitled';
@@ -73,4 +74,22 @@ export const getDocumentMaterial = asyncHandler(async (req, res) => {
 
   const material = await getStudyMaterial(document._id);
   res.json({ success: true, data: { document, ...material } });
+});
+
+// DELETE /api/documents/:id - removes the document, its study material and its saved file
+export const deleteDocument = asyncHandler(async (req, res) => {
+  const document = await findOwnedDocument(req);
+
+  if (document.status === 'processing') {
+    throw new ApiError(409, 'This document is still being processed. Try again shortly.');
+  }
+
+  // fileUrl is hidden by default, so ask for it here
+  const withFile = await Document.findById(document._id).select('+fileUrl');
+
+  await deleteStudyMaterial(document._id);
+  await document.deleteOne();
+  if (withFile?.fileUrl) await removeFile(withFile.fileUrl).catch(() => {});
+
+  res.json({ success: true, message: 'Document deleted.' });
 });
