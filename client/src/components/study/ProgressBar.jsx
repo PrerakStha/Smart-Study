@@ -9,7 +9,7 @@ export default function ProgressBar({ value, max, label = 'Progress' }) {
       aria-valuemax={max}
       className="h-1.5 w-full overflow-hidden rounded-full bg-line"
     >
-      <div className="h-full rounded-full bg-brand transition-all duration-300" style={{ width: ${pct}% }} />
+      <div className="h-full rounded-full bg-brand transition-all duration-300" style={{ width: `${pct}%` }} />
     </div>
   );
 }
