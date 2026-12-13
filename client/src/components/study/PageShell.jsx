@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 
 export default function PageShell({ children, width = 'max-w-3xl' }) {
-  return <main className={mx-auto ${width} px-6 py-10}>{children}</main>;
+  return <main className={`mx-auto ${width} px-6 py-10`}>{children}</main>;
 }
 
 export function BackLink({ to = '/workspace', children = 'Back to workspace' }) {
