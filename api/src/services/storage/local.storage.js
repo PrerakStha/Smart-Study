@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 
+
 // server/uploads  (gitignored)
 const uploadDir = fileURLToPath(new URL('../../../uploads', import.meta.url));
 fs.mkdirSync(uploadDir, { recursive: true });
@@ -16,7 +17,7 @@ const resolve = (fileUrl) => path.join(uploadDir, path.basename(fileUrl));
 export const multerStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
   filename: (_req, file, cb) =>
-    cb(null, `${randomUID()}${path.extname(file.originalname).toLowerCase()}`),
+    cb(null, `${randomUUID()}${path.extname(file.originalname).toLowerCase()}`),
 });
 
 export const readFile = (fileUrl) => fsp.readFile(resolve(fileUrl));
