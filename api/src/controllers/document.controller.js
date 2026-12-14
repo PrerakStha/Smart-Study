@@ -5,6 +5,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { startProcessing } from '../services/generation.service.js';
 import { removeFile } from '../services/storage/index.js';
+import { FlashcardProgress } from '../models/FlashcardProgress.js';
 import { getStudyMaterial, deleteStudyMaterial } from '../services/studyMaterial.service.js';
 
 const cleanName = (name) =>
@@ -88,6 +89,7 @@ export const deleteDocument = asyncHandler(async (req, res) => {
   const withFile = await Document.findById(document._id).select('+fileUrl');
 
   await deleteStudyMaterial(document._id);
+  await FlashcardProgress.deleteMany({ documentId: document._id });
   await document.deleteOne();
   if (withFile?.fileUrl) await removeFile(withFile.fileUrl).catch(() => {});
 
