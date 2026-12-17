@@ -1,6 +1,6 @@
 import { ApiError } from '../utils/ApiError.js';
 
-// Usage: router.post('/x', protect, authorize('teacher'), handler)
+
 export const authorize =
   (...roles) =>
   (req, _res, next) => {

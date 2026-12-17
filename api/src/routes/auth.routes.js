@@ -7,6 +7,7 @@ import { registerSchema, loginSchema } from '../validators/auth.validator.js';
 
 const router = Router();
 
+//routing for register and login
 router.post('/register', authLimiter, validate(registerSchema), register);
 router.post('/login', authLimiter, validate(loginSchema), login);
 router.get('/me', protect, getMe);
