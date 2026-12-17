@@ -75,10 +75,17 @@ export default function Navbar() {
                   <p className="truncate text-xs text-zinc-400">{user?.email}</p>
                   <p className="mt-1 text-xs capitalize text-brand">{user?.role}</p>
                 </div>
+                <NavLink
+                  to="/profile"
+                  onClick={() => setOpen(false)}
+                  className="mt-1 block w-full rounded-lg px-3 py-2 text-left text-sm text-zinc-300 hover:bg-white/5"
+                >
+                  My Profile
+                </NavLink>
                 <button
                   type="button"
                   onClick={logout}
-                  className="mt-1 w-full rounded-lg px-3 py-2 text-left text-sm text-zinc-300 hover:bg-white/5"
+                  className="w-full rounded-lg px-3 py-2 text-left text-sm text-zinc-300 hover:bg-white/5"
                 >
                   Log out
                 </button>
