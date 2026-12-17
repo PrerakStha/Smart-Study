@@ -22,7 +22,7 @@ export const protect = asyncHandler(async (req, _res, next) => {
     throw new ApiError(401, 'Invalid token');
   }
 
-  // Re-check the user exists so deleted accounts can't keep using old tokens
+  
   const user = await User.findById(payload.sub);
   if (!user) throw new ApiError(401, 'User no longer exists');
 
