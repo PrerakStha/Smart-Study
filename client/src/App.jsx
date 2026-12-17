@@ -1,42 +1,66 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
-import { useAuth } from './hooks/useAuth';
-import AuthPage from './pages/AuthPage';
-import WorkspacePage from './pages/WorkspacePage';
-import SummaryPage from './pages/SummaryPage';
-import QuizPage from './pages/QuizPage';
-import FlashcardsPage from './pages/FlashcardsPage';
-import StudyListPage from './pages/StudyListPage';
-import DashboardPage from './pages/DashboardPage';
-import ProfilePage from './pages/ProfilePage';
-import AppLayout from './components/layout/AppLayout';
-import ProtectedRoute, { FullScreenSpinner } from './components/layout/ProtectedRoute';
-
-// Logged-in users shouldn't see the login page again
-function PublicOnlyRoute({ children }) {
-  const { user, loading } = useAuth();
-  if (loading) return <FullScreenSpinner />;
-  return user ? <Navigate to="/workspace" replace /> : children;
-}
+import { Navigate, Route, Routes } from "react-router-dom";
+import AuthPage from "./pages/AuthPage.jsx";
+import LandingPage from "./pages/LandingPage.jsx";
+import TermsPage from "./pages/TermsPage.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
+import TutorDashboardPage from "./pages/TutorDashboardPage.jsx";
+import BrowseSlotsPage from "./pages/BrowseSlotsPage.jsx";
+import TutorAvailabilityPage from "./pages/TutorAvailabilityPage.jsx";
+import AdminSlotsPage from "./pages/AdminSlotsPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
+import AppLayout from "./components/layout/AppLayout.jsx";
+import ProtectedRoute from "./routes/ProtectedRoute.jsx";
+import PublicOnlyRoute from "./routes/PublicOnlyRoute.jsx";
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/auth" element={<PublicOnlyRoute><AuthPage /></PublicOnlyRoute>} />
+      <Route
+        path="/auth"
+        element={
+          <PublicOnlyRoute>
+            <AuthPage />
+          </PublicOnlyRoute>
+        }
+      />
 
-      {/* Everything inside here needs a login and gets the navbar */}
-      <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
-        <Route path="/workspace" element={<WorkspacePage />} />
-        <Route path="/quizzes" element={<StudyListPage kind="quiz" />} />
-        <Route path="/flashcards" element={<StudyListPage kind="flashcards" />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/documents/:id/summary" element={<SummaryPage />} />
-        <Route path="/documents/:id/quiz" element={<QuizPage />} />
-        <Route path="/documents/:id/flashcards" element={<FlashcardsPage />} />
+      {/* everything inside here gets the navbar and footer */}
+      <Route element={<AppLayout />}>
+        {/* public */}
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+
+        {/* any logged-in user */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/profile" element={<ProfilePage />} />
+        </Route>
+
+        {/* student only */}
+        <Route element={<ProtectedRoute roles={["student"]} />}>
+          <Route
+            path="/dashboard"
+            element={<DashboardPage title="Student Dashboard" />}
+          />
+          <Route path="/slots" element={<BrowseSlotsPage />} />
+        </Route>
+
+        {/* tutor only */}
+        <Route element={<ProtectedRoute roles={["tutor"]} />}>
+          <Route path="/tutor/dashboard" element={<TutorDashboardPage />} />
+          <Route path="/tutor/availability" element={<TutorAvailabilityPage />} />
+        </Route>
+
+        {/* admin only */}
+        <Route element={<ProtectedRoute roles={["admin"]} />}>
+          <Route
+            path="/admin/dashboard"
+            element={<DashboardPage title="Admin Dashboard" />}
+          />
+          <Route path="/admin/slots" element={<AdminSlotsPage />} />
+        </Route>
       </Route>
 
-      <Route path="/" element={<Navigate to="/workspace" replace />} />
-      <Route path="*" element={<Navigate to="/workspace" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
