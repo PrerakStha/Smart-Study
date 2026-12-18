@@ -1,82 +1,64 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import {
-  registerRequest,
-  loginRequest,
-  getMeRequest,
-  updateProfileRequest,
-  changePasswordRequest,
-} from "../api/authService.js";
+import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import { TOKEN_KEY } from '../api/axios';
+import * as authApi from '../api/auth.api';
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); // true while we check for an existing session
 
-  // on first load, restore the user if a token is saved
-
+  // Restore the session on page refresh
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem(TOKEN_KEY);
     if (!token) {
       setLoading(false);
       return;
     }
-
-    getMeRequest()
-      .then((data) => setUser(data.user))
-      .catch(() => localStorage.removeItem("token"))
+    authApi
+      .getMe()
+      .then((res) => setUser(res.data.data.user))
+      .catch(() => localStorage.removeItem(TOKEN_KEY))
       .finally(() => setLoading(false));
   }, []);
 
-  async function login(credentials) {
-    const data = await loginRequest(credentials);
-    localStorage.setItem("token", data.token);
+  const saveSession = useCallback((res) => {
+    const { user: u, token } = res.data.data;
+    localStorage.setItem(TOKEN_KEY, token);
+    setUser(u);
+    return u;
+  }, []);
 
-    setUser(data.user);
-    return data.user;
-  }
-
-  async function register(details) {
-    const data = await registerRequest(details);
-    localStorage.setItem("token", data.token);
-    setUser(data.user);
-    return data.user;
-  }
-
-  async function updateProfile(details) {
-    const data = await updateProfileRequest(details);
-    setUser(data.user);
-    return data.user;
-  }
-
-
-  async function changePassword(passwords) {
-    return changePasswordRequest(passwords);
-  }
-
-  function logout() {
-    localStorage.removeItem("token");
-    setUser(null);
-  }
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        login,
-
-        register,
-        updateProfile,
-        changePassword,
-        logout,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const login = useCallback(
+    async (credentials) => saveSession(await authApi.loginUser(credentials)),
+    [saveSession]
   );
-}
 
-export function useAuth() {
-  return useContext(AuthContext);
+  const register = useCallback(
+    async (details) => saveSession(await authApi.registerUser(details)),
+    [saveSession]
+  );
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setUser(null);
+  }, []);
+
+  const updateProfile = useCallback(async (payload) => {
+    const res = await authApi.updateProfile(payload);
+    const updated = res.data.data.user;
+    setUser(updated);
+    return updated;
+  }, []);
+
+  const changePassword = useCallback(async (payload) => {
+    await authApi.changePassword(payload);
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, loading, login, register, logout, updateProfile, changePassword }),
+    [user, loading, login, register, logout, updateProfile, changePassword]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
