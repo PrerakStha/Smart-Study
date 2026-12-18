@@ -1,5 +1,6 @@
+
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 import { validateLogin, validateRegister } from "../utils/validators.js";
 import { getErrorMessage } from "../utils/errorHelpers.js";
@@ -16,8 +17,10 @@ const EMPTY_FORM = {
 
 export default function AuthPage() {
   const { login, register } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const [mode, setMode] = useState("login"); // "login" | "register"
+  const [mode, setMode] = useState("login");
   const [form, setForm] = useState(EMPTY_FORM);
   const [agreed, setAgreed] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -28,18 +31,18 @@ export default function AuthPage() {
 
   function update(e) {
     const { name, value } = e.target;
-    setForm((f) => ({ ...f, [name]: value }));
-    // clear this field's error as soon as the user edits it
+    setForm((current) => ({ ...current, [name]: value }));
+
     if (fieldErrors[name]) {
-      setFieldErrors((errs) => ({ ...errs, [name]: undefined }));
+      setFieldErrors((current) => ({
+        ...current,
+        [name]: undefined,
+      }));
     }
   }
 
   function handleAgreeChange(e) {
     setAgreed(e.target.checked);
-    if (fieldErrors.agreed) {
-      setFieldErrors((errs) => ({ ...errs, agreed: undefined }));
-    }
   }
 
   function switchMode(next) {
@@ -47,7 +50,12 @@ export default function AuthPage() {
     setFieldErrors({});
     setServerError("");
     setAgreed(false);
-    setForm((f) => ({ ...f, password: "", confirmPassword: "" }));
+
+    setForm((current) => ({
+      ...current,
+      password: "",
+      confirmPassword: "",
+    }));
   }
 
   async function handleSubmit(e) {
@@ -56,25 +64,53 @@ export default function AuthPage() {
 
     const errors = isLogin
       ? validateLogin(form)
-      : validateRegister({ ...form, agreed });
+      : validateRegister(form);
+
     setFieldErrors(errors);
+
     if (Object.keys(errors).length > 0) return;
 
     setLoading(true);
+
     try {
       if (isLogin) {
-        await login({ email: form.email.trim(), password: form.password });
+        await login({
+          email: form.email.trim(),
+          password: form.password,
+          role: form.role,
+        });
       } else {
         await register({
           name: form.name.trim(),
           email: form.email.trim(),
           password: form.password,
+          confirmPassword: form.confirmPassword,
           role: form.role,
         });
       }
-      // PublicOnlyRoute redirects once the user is logged in
+
+      const destination = location.state?.from?.pathname || "/workspace";
+      navigate(destination, { replace: true });
     } catch (err) {
-      setServerError(getErrorMessage(err));
+      const backendErrors = err.response?.data?.errors;
+
+      if (Array.isArray(backendErrors) && backendErrors.length > 0) {
+        const mappedErrors = {};
+
+        backendErrors.forEach(({ field, message }) => {
+          if (field && message) {
+            mappedErrors[field] = message;
+          }
+        });
+
+        if (Object.keys(mappedErrors).length > 0) {
+          setFieldErrors(mappedErrors);
+        } else {
+          setServerError(getErrorMessage(err));
+        }
+      } else {
+        setServerError(getErrorMessage(err));
+      }
     } finally {
       setLoading(false);
     }
@@ -86,9 +122,8 @@ export default function AuthPage() {
 
       <main className="auth-right">
         <div className="auth-card">
-          {/* shown on small screens, where the side panel is hidden */}
           <div className="auth-mobile-brand">
-            Tuto<span className="dot">.</span>
+            Smart<span className="dot">.</span>Study
           </div>
 
           <div className="auth-tabs">
@@ -110,10 +145,11 @@ export default function AuthPage() {
           <h2 className="auth-title">
             {isLogin ? "Welcome back" : "Create your account"}
           </h2>
+
           <p className="auth-subtitle">
             {isLogin
-              ? "Sign in to book your next session."
-              : "Students and tutors sign up here. Your role is set at registration."}
+              ? "Sign in to continue your learning journey."
+              : "Join Smart Study and start learning today."}
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
@@ -145,53 +181,51 @@ export default function AuthPage() {
               name="password"
               type="password"
               autoComplete={isLogin ? "current-password" : "new-password"}
-              placeholder="••••••••"
+              placeholder="Enter your password"
               value={form.password}
               onChange={update}
               error={fieldErrors.password}
             />
 
             {!isLogin && (
-              <>
-                <FormField
-                  label="Confirm password"
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                  value={form.confirmPassword}
-                  onChange={update}
-                  error={fieldErrors.confirmPassword}
+              <FormField
+                label="Confirm password"
+                name="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                placeholder="Confirm your password"
+                value={form.confirmPassword}
+                onChange={update}
+                error={fieldErrors.confirmPassword}
+              />
+            )}
+
+            <div className="form-field">
+              <label htmlFor="role">I am a</label>
+              <select
+                id="role"
+                name="role"
+                value={form.role}
+                onChange={update}
+                className="select"
+              >
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+              </select>
+            </div>
+
+            {!isLogin && (
+              <label className="terms-check">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={handleAgreeChange}
                 />
-
-                <div className="form-field">
-                  <label htmlFor="role">I am a</label>
-                  <select
-                    id="role"
-                    name="role"
-                    value={form.role}
-                    onChange={update}
-                    className="select"
-                  >
-                    <option value="student">Student</option>
-                    <option value="tutor">Tutor</option>
-                  </select>
-                </div>
-
-                <label className="terms-check">
-                  <input
-                    type="checkbox"
-                    checked={agreed}
-                    onChange={handleAgreeChange}
-                  />
-                  <span>
-                    I agree to the <Link to="/terms">Terms and Conditions</Link>
-                  </span>
-                </label>
-                {fieldErrors.agreed && (
-                  <p className="field-error">{fieldErrors.agreed}</p>
-                )}
-              </>
+                <span>
+                  I agree to the{" "}
+                  <Link to="/terms">Terms and Conditions</Link>
+                </span>
+              </label>
             )}
 
             {serverError && (
@@ -202,7 +236,7 @@ export default function AuthPage() {
 
             <button className="primary" type="submit" disabled={loading}>
               {loading
-                ? "Please wait..."
+                ? "Please wait…"
                 : isLogin
                   ? "Sign in"
                   : "Create account"}

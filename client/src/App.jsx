@@ -1,63 +1,68 @@
+
 import { Navigate, Route, Routes } from "react-router-dom";
+
 import AuthPage from "./pages/AuthPage.jsx";
-import LandingPage from "./pages/LandingPage.jsx";
-import TermsPage from "./pages/TermsPage.jsx";
+import WorkspacePage from "./pages/WorkspacePage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
-import TutorDashboardPage from "./pages/TutorDashboardPage.jsx";
-import BrowseSlotsPage from "./pages/BrowseSlotsPage.jsx";
-import TutorAvailabilityPage from "./pages/TutorAvailabilityPage.jsx";
-import AdminSlotsPage from "./pages/AdminSlotsPage.jsx";
+import QuizPage from "./pages/QuizPage.jsx";
+import FlashcardsPage from "./pages/FlashcardsPage.jsx";
+import SummaryPage from "./pages/SummaryPage.jsx";
+import StudyListPage from "./pages/StudyListPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
+
 import AppLayout from "./components/layout/AppLayout.jsx";
-import ProtectedRoute from "./routes/ProtectedRoute.jsx";
-import PublicOnlyRoute from "./routes/PublicOnlyRoute.jsx";
+import { useAuth } from "./hooks/useAuth.js";
+
+function ProtectedLayout() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p>Loading Smart Study...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+
+  return <AppLayout />;
+}
+
+function PublicRoute() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p>Loading Smart Study...</p>
+      </div>
+    );
+  }
+
+  if (user) {
+    return <Navigate to="/workspace" replace />;
+  }
+
+  return <AuthPage />;
+}
 
 export default function App() {
   return (
     <Routes>
-      <Route
-        path="/auth"
-        element={
-          <PublicOnlyRoute>
-            <AuthPage />
-          </PublicOnlyRoute>
-        }
-      />
+      <Route path="/auth" element={<PublicRoute />} />
 
-      {/* everything inside here gets the navbar and footer */}
-      <Route element={<AppLayout />}>
-        {/* public */}
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/terms" element={<TermsPage />} />
-
-        {/* any logged-in user */}
-        <Route element={<ProtectedRoute />}>
-          <Route path="/profile" element={<ProfilePage />} />
-        </Route>
-
-        {/* student only */}
-        <Route element={<ProtectedRoute roles={["student"]} />}>
-          <Route
-            path="/dashboard"
-            element={<DashboardPage title="Student Dashboard" />}
-          />
-          <Route path="/slots" element={<BrowseSlotsPage />} />
-        </Route>
-
-        {/* tutor only */}
-        <Route element={<ProtectedRoute roles={["tutor"]} />}>
-          <Route path="/tutor/dashboard" element={<TutorDashboardPage />} />
-          <Route path="/tutor/availability" element={<TutorAvailabilityPage />} />
-        </Route>
-
-        {/* admin only */}
-        <Route element={<ProtectedRoute roles={["admin"]} />}>
-          <Route
-            path="/admin/dashboard"
-            element={<DashboardPage title="Admin Dashboard" />}
-          />
-          <Route path="/admin/slots" element={<AdminSlotsPage />} />
-        </Route>
+      <Route element={<ProtectedLayout />}>
+        <Route path="/" element={<Navigate to="/workspace" replace />} />
+        <Route path="/workspace" element={<WorkspacePage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/quizzes" element={<QuizPage />} />
+        <Route path="/flashcards" element={<FlashcardsPage />} />
+        <Route path="/summary" element={<SummaryPage />} />
+        <Route path="/study-list" element={<StudyListPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

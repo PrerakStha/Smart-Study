@@ -1,20 +1,26 @@
-import express from "express";
+
+import express from 'express';
 import {
-  registerUser,
-  loginUser,
+  register,
+  login,
   getMe,
   updateProfile,
   changePassword,
-} from "../controllers/authController.js";
-import { protect } from "../middleware/authMiddleware.js";
+} from '../controllers/auth.controller.js';
+import { protect } from '../middleware/auth.middleware.js';
+import { validate } from '../middleware/validate.middleware.js';
+import {
+  registerSchema,
+  loginSchema,
+} from '../validators/auth.validator.js';
 
 const router = express.Router();
 
-router.post("/register", registerUser);
-router.post("/login", loginUser);
-router.get("/me", protect, getMe);
-router.put("/profile", protect, updateProfile);
+router.post('/register', validate(registerSchema), register);
+router.post('/login', validate(loginSchema), login);
 
-router.put("/password", protect, changePassword);
+router.get('/me', protect, getMe);
+router.put('/profile', protect, updateProfile);
+router.put('/password', protect, changePassword);
 
 export default router;

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 import {
   registerRequest,
   loginRequest,
@@ -6,41 +6,40 @@ import {
   updateProfileRequest,
   changePasswordRequest,
 } from "../api/authService.js";
+import { TOKEN_KEY } from "../api/axios.js";
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   // on first load, restore the user if a token is saved
-
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
+    if (!localStorage.getItem(TOKEN_KEY)) {
       setLoading(false);
       return;
     }
 
     getMeRequest()
       .then((data) => setUser(data.user))
-      .catch(() => localStorage.removeItem("token"))
+      .catch(() => localStorage.removeItem(TOKEN_KEY))
       .finally(() => setLoading(false));
   }, []);
 
-  async function login(credentials) {
-    const data = await loginRequest(credentials);
-    localStorage.setItem("token", data.token);
-
+  // shared by login and register
+  function saveSession(data) {
+    localStorage.setItem(TOKEN_KEY, data.token);
     setUser(data.user);
     return data.user;
   }
 
+  async function login(credentials) {
+    return saveSession(await loginRequest(credentials));
+  }
+
   async function register(details) {
-    const data = await registerRequest(details);
-    localStorage.setItem("token", data.token);
-    setUser(data.user);
-    return data.user;
+    return saveSession(await registerRequest(details));
   }
 
   async function updateProfile(details) {
@@ -49,34 +48,26 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
-
-  async function changePassword(passwords) {
+  function changePassword(passwords) {
     return changePasswordRequest(passwords);
   }
 
   function logout() {
-    localStorage.removeItem("token");
+    localStorage.removeItem(TOKEN_KEY);
     setUser(null);
   }
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        login,
+  const value = {
+    user,
+    loading,
+    login,
+    register,
+    updateProfile,
+    changePassword,
+    logout,
+  };
 
-        register,
-        updateProfile,
-        changePassword,
-        logout,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
-  return useContext(AuthContext);
-}
+export { useAuth } from "../hooks/useAuth.js";
