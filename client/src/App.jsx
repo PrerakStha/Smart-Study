@@ -1,71 +1,42 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useAuth } from './hooks/useAuth';
+import AuthPage from './pages/AuthPage';
+import WorkspacePage from './pages/WorkspacePage';
+import SummaryPage from './pages/SummaryPage';
+import QuizPage from './pages/QuizPage';
+import FlashcardsPage from './pages/FlashcardsPage';
+import StudyListPage from './pages/StudyListPage';
+import DashboardPage from './pages/DashboardPage';
+import ProfilePage from './pages/ProfilePage';
+import AppLayout from './components/layout/AppLayout';
+import ProtectedRoute, { FullScreenSpinner } from './components/layout/ProtectedRoute';
 
-import { Navigate, Route, Routes } from "react-router-dom";
-
-import AuthPage from "./pages/AuthPage.jsx";
-import WorkspacePage from "./pages/WorkspacePage.jsx";
-import DashboardPage from "./pages/DashboardPage.jsx";
-import QuizPage from "./pages/QuizPage.jsx";
-import FlashcardsPage from "./pages/FlashcardsPage.jsx";
-import SummaryPage from "./pages/SummaryPage.jsx";
-import StudyListPage from "./pages/StudyListPage.jsx";
-import ProfilePage from "./pages/ProfilePage.jsx";
-
-import AppLayout from "./components/layout/AppLayout.jsx";
-import { useAuth } from "./hooks/useAuth.js";
-
-function ProtectedLayout() {
+// Logged-in users shouldn't see the login page again
+function PublicOnlyRoute({ children }) {
   const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p>Loading Smart Study...</p>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <Navigate to="/auth" replace />;
-  }
-
-  return <AppLayout />;
-}
-
-function PublicRoute() {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p>Loading Smart Study...</p>
-      </div>
-    );
-  }
-
-  if (user) {
-    return <Navigate to="/workspace" replace />;
-  }
-
-  return <AuthPage />;
+  if (loading) return <FullScreenSpinner />;
+  return user ? <Navigate to="/workspace" replace /> : children;
 }
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/auth" element={<PublicRoute />} />
+      <Route path="/auth" element={<PublicOnlyRoute><AuthPage /></PublicOnlyRoute>} />
 
-      <Route element={<ProtectedLayout />}>
-        <Route path="/" element={<Navigate to="/workspace" replace />} />
+      {/* Everything inside here needs a login and gets the navbar */}
+      <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
         <Route path="/workspace" element={<WorkspacePage />} />
+        <Route path="/quizzes" element={<StudyListPage kind="quiz" />} />
+        <Route path="/flashcards" element={<StudyListPage kind="flashcards" />} />
         <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/quizzes" element={<QuizPage />} />
-        <Route path="/flashcards" element={<FlashcardsPage />} />
-        <Route path="/summary" element={<SummaryPage />} />
-        <Route path="/study-list" element={<StudyListPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/documents/:id/summary" element={<SummaryPage />} />
+        <Route path="/documents/:id/quiz" element={<QuizPage />} />
+        <Route path="/documents/:id/flashcards" element={<FlashcardsPage />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/" element={<Navigate to="/workspace" replace />} />
+      <Route path="*" element={<Navigate to="/workspace" replace />} />
     </Routes>
   );
 }
