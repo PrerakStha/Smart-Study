@@ -9,6 +9,7 @@ import flashcardRoutes from './routes/flashcard.routes.js';
 import quizAttemptRoutes from './routes/quizAttempt.routes.js';
 import { notFound, errorHandler } from './middleware/error.middleware.js';
 import progressRoutes from './routes/progress.routes.js';
+import profileRoutes from './routes/profile.routes.js';
 
 const app = express();
 
@@ -34,6 +35,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/flashcards', flashcardRoutes);
 app.use('/api/quiz-attempts', quizAttemptRoutes);
 app.use('/api/progress', progressRoutes);
+app.use('/api/profile', profileRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
