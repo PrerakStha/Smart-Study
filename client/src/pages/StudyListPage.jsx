@@ -10,6 +10,7 @@ const CONFIG = {
     label: (d) => `${d.questionCount} questions`,
     action: 'Start quiz',
     path: (d) => `/documents/${d.id}/quiz`,
+    secondary: (d) => ({ label: 'History', to: `/documents/${d.id}/attempts` }),
     emptyTitle: 'No quizzes yet',
     emptyText: 'Upload some notes and tick Quiz to generate your first one.',
   },
@@ -51,26 +52,34 @@ export default function StudyListPage({ kind }) {
 
       {!loading && items.length > 0 && (
         <ul className="space-y-3">
-          {items.map((d) => (
-            <li
-              key={d.id}
-              className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4"
-            >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-field text-[0.65rem] font-bold text-zinc-400">
-                {d.fileType.toUpperCase()}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{d.fileName}</p>
-                <p className="mt-1 text-xs text-zinc-400">{cfg.label(d)}</p>
-              </div>
-              <Link
-                to={cfg.path(d)}
-                className="shrink-0 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-surface transition hover:bg-brand-hover"
-              >
-                {cfg.action}
-              </Link>
-            </li>
-          ))}
+          {items.map((d) => {
+            const secondary = cfg.secondary?.(d);
+            return (
+              <li key={d.id} className="flex items-center gap-4 rounded-2xl border border-line bg-card p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-field text-[0.65rem] font-bold text-zinc-400">
+                  {d.fileType.toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{d.fileName}</p>
+                  <p className="mt-1 text-xs text-zinc-400">{cfg.label(d)}</p>
+                </div>
+                {secondary && (
+                  <Link
+                    to={secondary.to}
+                    className="shrink-0 rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-zinc-300 transition hover:bg-white/5"
+                  >
+                    {secondary.label}
+                  </Link>
+                )}
+                <Link
+                  to={cfg.path(d)}
+                  className="shrink-0 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-surface transition hover:bg-brand-hover"
+                >
+                  {cfg.action}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </PageShell>
