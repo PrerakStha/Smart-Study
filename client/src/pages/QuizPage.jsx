@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMaterial } from '../hooks/useMaterial';
+import { submitQuizAttempt } from '../api/quizAttempt.api';
 import PageShell, { BackLink, LoadingBlock, ErrorBlock, EmptyBlock } from '../components/study/PageShell';
 import QuizIntro from '../components/quiz/QuizIntro';
 import QuestionCard from '../components/quiz/QuestionCard';
 import QuizResults from '../components/quiz/QuizResults';
+import QuizHistory from '../components/quiz/QuizHistory';
 
 // The quiz state machine: intro -> running -> results
 function QuizRunner({ quiz, fileName }) {
@@ -15,9 +17,11 @@ function QuizRunner({ quiz, fileName }) {
   const [answers, setAnswers] = useState(() => Array(questions.length).fill(null)); // chosen option per question
   const [secondsLeft, setSecondsLeft] = useState(null);
   const [attempt, setAttempt] = useState(null);
+  const [saveStatus, setSaveStatus] = useState('idle'); // idle | saving | saved | error
 
   const answersRef = useRef(answers); // latest answers, readable from the timer
   const startRef = useRef(0);
+  const savedRef = useRef(false); // makes sure one attempt is saved only once
 
   const finish = useCallback(
     (timedOut = false) => {
@@ -28,18 +32,30 @@ function QuizRunner({ quiz, fileName }) {
         selectedIndex: given[i],
         correct: given[i] === q.correctIndex,
       }));
-      // This is the shape of an "Attempt" in the ERD. Once the backend has
-      // POST /api/quizzes/:id/attempts, send it from here (FR15).
+      const timeTaken = Math.round((Date.now() - startRef.current) / 1000);
+
       setAttempt({
         quizId: quiz.id,
         totalScore: detail.filter((a) => a.correct).length,
         total: questions.length,
-        timeTaken: Math.round((Date.now() - startRef.current) / 1000),
+        timeTaken,
         timedOut,
         completedAt: new Date().toISOString(),
         answers: detail,
       });
       setPhase('results');
+
+      // Save the attempt. The server marks it again, so the score can't be faked.
+      if (savedRef.current) return;
+      savedRef.current = true;
+      setSaveStatus('saving');
+      submitQuizAttempt({
+        quizId: quiz.id,
+        timeTakenSeconds: timeTaken,
+        answers: detail.map(({ questionId, selectedIndex }) => ({ questionId, selectedIndex })),
+      })
+        .then(() => setSaveStatus('saved'))
+        .catch(() => setSaveStatus('error'));
     },
     [questions, quiz.id]
   );
@@ -50,6 +66,8 @@ function QuizRunner({ quiz, fileName }) {
     setAnswers(blank);
     setIndex(0);
     setAttempt(null);
+    savedRef.current = false;
+    setSaveStatus('idle');
     startRef.current = Date.now();
     setSecondsLeft(limitMin ? limitMin * 60 : null);
     setPhase('running');
@@ -86,9 +104,13 @@ function QuizRunner({ quiz, fileName }) {
 
   return (
     <>
-      {phase === 'intro' && (
-        <QuizIntro quiz={quiz} fileName={fileName} limitMin={limitMin} onLimitChange={setLimitMin} onStart={start} />
+            {phase === 'intro' && (
+        <>
+          <QuizIntro quiz={quiz} fileName={fileName} limitMin={limitMin} onLimitChange={setLimitMin} onStart={start} />
+          <QuizHistory quizId={quiz.id} />
+        </>
       )}
+      
       {phase === 'running' && (
         <QuestionCard
           key={index}
@@ -101,7 +123,29 @@ function QuizRunner({ quiz, fileName }) {
           secondsLeft={secondsLeft}
         />
       )}
-      {phase === 'results' && <QuizResults attempt={attempt} questions={questions} onRetry={start} />}
+      {phase === 'results' && (
+        <>
+          {saveStatus === 'saving' && (
+            <p role="status" className="mb-4 text-sm text-zinc-400">
+              Saving your result…
+            </p>
+          )}
+          {saveStatus === 'saved' && (
+            <p role="status" className="mb-4 text-sm text-emerald-300">
+              Result saved to your history.
+            </p>
+          )}
+          {saveStatus === 'error' && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300"
+            >
+              Could not save this result. Your score is still shown below.
+            </p>
+          )}
+          <QuizResults attempt={attempt} questions={questions} onRetry={start} />
+        </>
+      )}
     </>
   );
 }
