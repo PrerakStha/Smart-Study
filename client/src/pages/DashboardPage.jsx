@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useDocuments } from '../hooks/useDocuments';
+import ProgressOverview from '../components/dashboard/ProgressOverview';
 
 function StatCard({ label, value }) {
   return (
@@ -83,6 +84,8 @@ export default function DashboardPage() {
           {error}
         </p>
       )}
+
+      <ProgressOverview />
 
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Documents" value={documents.length} />
