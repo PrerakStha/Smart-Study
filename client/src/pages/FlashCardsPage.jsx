@@ -1,26 +1,71 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useMaterial } from '../hooks/useMaterial';
+import { useFlashcardDeck } from '../hooks/useFlashcardDeck';
+import { resetFlashcardProgress, setFlashcardProgress } from '../api/progress.api';
+import { shuffle } from '../utils/shuffle';
 import PageShell, { BackLink, LoadingBlock, ErrorBlock, EmptyBlock } from '../components/study/PageShell';
 import ProgressBar from '../components/study/ProgressBar';
 import FlipCard from '../components/flashcards/FlipCard';
 
-function shuffle(list) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 const FLIP_BACK_MS = 250; // wait for the card to turn back before showing the next one
 
-function Deck({ cards, fileName }) {
+// The page says 'got' / 'learning'; the API says 'mastered' / 'learning'
+const FROM_API = { mastered: 'got', learning: 'learning' };
+const TO_API = { got: 'mastered', learning: 'learning' };
+
+// Two-step button so progress isn't wiped by one stray click
+function ResetProgress({ onConfirm }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  if (!asking) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        className="text-xs text-zinc-500 underline underline-offset-4 transition hover:text-zinc-300"
+      >
+        Reset saved progress
+      </button>
+    );
+  }
+
+  return (
+    <div role="group" aria-label="Confirm reset" className="flex flex-wrap items-center gap-3 text-sm">
+      <span className="text-zinc-300">Clear saved progress for this deck?</span>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          await onConfirm();
+          setBusy(false);
+          setAsking(false);
+        }}
+        className="rounded-md bg-red-500/80 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-500 disabled:opacity-50"
+      >
+        {busy ? 'Resetting…' : 'Yes, reset'}
+      </button>
+      <button
+        type="button"
+        onClick={() => setAsking(false)}
+        className="rounded-md border border-line px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-white/5"
+      >
+        Cancel
+      </button>
+    </div>
+  );
+}
+
+function Deck({ documentId, cards, fileName }) {
   const [deck, setDeck] = useState(cards);
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const [marks, setMarks] = useState({}); // cardId -> 'got' | 'learning'  (kept in memory for now)
+  // cardId -> 'got' | 'learning', starting from what was saved last time (FR16)
+  const [marks, setMarks] = useState(() =>
+    Object.fromEntries(cards.filter((c) => FROM_API[c.status]).map((c) => [c.id, FROM_API[c.status]]))
+  );
+  const [saveError, setSaveError] = useState('');
   const timer = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -47,6 +92,10 @@ function Deck({ cards, fileName }) {
 
   const mark = (status) => {
     setMarks((m) => ({ ...m, [card.id]: status }));
+    // Saved in the background; the deck keeps moving even if the request fails
+    setFlashcardProgress(card.id, TO_API[status])
+      .then(() => setSaveError(''))
+      .catch(() => setSaveError('We couldn’t save your last answer. Your progress may be lost if you leave.'));
     goTo(i + 1);
   };
 
@@ -61,13 +110,30 @@ function Deck({ cards, fileName }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [finished, goTo, i, deck.length]);
 
-  const resetTo = (nextDeck, nextMarks = {}) => {
+  // Keeps your marks by default, so the counts always match what's saved
+  const resetTo = (nextDeck, nextMarks = marks) => {
     clearTimeout(timer.current);
     setDeck(nextDeck);
     setMarks(nextMarks);
     setI(0);
     setFlipped(false);
   };
+
+  const handleReset = async () => {
+    try {
+      await resetFlashcardProgress(documentId);
+      setSaveError('');
+      resetTo(cards, {});
+    } catch {
+      setSaveError('We couldn’t reset your progress. Please try again.');
+    }
+  };
+
+  const errorBanner = saveError && (
+    <p role="alert" className="mb-4 rounded-lg border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-200">
+      {saveError}
+    </p>
+  );
 
   if (finished) {
     const unrated = deck.length - got - learning;
@@ -91,7 +157,8 @@ function Deck({ cards, fileName }) {
             </div>
           )}
         </div>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="mt-6 text-left">{errorBanner}</div>
+        <div className="mt-2 flex flex-wrap justify-center gap-3">
           {learning > 0 && (
             <button
               type="button"
@@ -115,6 +182,9 @@ function Deck({ cards, fileName }) {
             Back to workspace
           </Link>
         </div>
+        <div className="mt-6">
+          <ResetProgress onConfirm={handleReset} />
+        </div>
       </div>
     );
   }
@@ -123,6 +193,8 @@ function Deck({ cards, fileName }) {
     <div>
       <p className="text-sm font-medium text-brand">Flashcards</p>
       <h1 className="mb-6 mt-1 break-words text-2xl font-bold">{fileName}</h1>
+
+      {errorBanner}
 
       <div className="mb-3 flex items-center justify-between text-sm text-zinc-400">
         <span>
@@ -168,7 +240,7 @@ function Deck({ cards, fileName }) {
         </button>
         <button
           type="button"
-          onClick={() => resetTo(shuffle(deck), marks)}
+          onClick={() => resetTo(shuffle(deck))}
           className="rounded-md px-2 py-1 transition hover:text-white"
         >
           Shuffle
@@ -181,20 +253,24 @@ function Deck({ cards, fileName }) {
           Skip →
         </button>
       </div>
+
+      <div className="mt-8 border-t border-line pt-5">
+        <ResetProgress onConfirm={handleReset} />
+      </div>
     </div>
   );
 }
 
 export default function FlashcardsPage() {
   const { id } = useParams();
-  const { loading, error, data, reload } = useMaterial(id);
+  const { loading, error, data, reload } = useFlashcardDeck(id);
 
   return (
     <PageShell>
       <BackLink />
       {loading && <LoadingBlock label="Loading flashcards…" />}
       {!loading && error && <ErrorBlock message={error} onRetry={reload} />}
-      {!loading && !error && data.flashcards.length === 0 && (
+      {!loading && !error && data.cards.length === 0 && (
         <EmptyBlock
           title="No flashcards for this document"
           text="Flashcards weren’t selected when this file was uploaded. Upload it again and tick Flashcards to get some."
@@ -204,8 +280,8 @@ export default function FlashcardsPage() {
           </Link>
         </EmptyBlock>
       )}
-      {!loading && !error && data.flashcards.length > 0 && (
-        <Deck key={data.document.id} cards={data.flashcards} fileName={data.document.fileName} />
+      {!loading && !error && data.cards.length > 0 && (
+        <Deck key={id} documentId={id} cards={data.cards} fileName={data.document.fileName} />
       )}
     </PageShell>
   );

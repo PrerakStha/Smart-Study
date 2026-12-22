@@ -1,7 +1,10 @@
 import { useAuth } from '../hooks/useAuth';
 import PageShell, { BackLink } from '../components/study/PageShell';
+import ProfileStats from '../components/profile/ProfileStats';
 import ProfileForm from '../components/profile/ProfileForm';
+import EmailForm from '../components/profile/EmailForm';
 import PasswordForm from '../components/profile/PasswordForm';
+import DeleteAccount from '../components/profile/DeleteAccount';
 
 function initials(name = '') {
   return name
@@ -28,13 +31,16 @@ export default function ProfilePage() {
         </div>
         <div>
           <h1 className="text-3xl font-bold">My profile</h1>
-          <p className="mt-1 text-sm text-zinc-400">Update your details or change your password.</p>
+          <p className="mt-1 text-sm text-zinc-400">Your activity, account details and security.</p>
         </div>
       </div>
 
       <div className="space-y-5">
+        <ProfileStats />
         <ProfileForm />
+        <EmailForm />
         <PasswordForm />
+        <DeleteAccount />
       </div>
     </PageShell>
   );

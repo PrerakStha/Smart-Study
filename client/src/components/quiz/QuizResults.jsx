@@ -10,7 +10,15 @@ function verdict(pct) {
 }
 
 // attempt = { totalScore, total, timeTaken, timedOut, answers: [{ questionId, topic, selectedIndex, correct }] }
-export default function QuizResults({ attempt, questions, onRetry }) {
+// saveStatus / onRetrySave / historyTo are optional: they show whether the result reached the server (FR15)
+export default function QuizResults({
+  attempt,
+  questions,
+  onRetry,
+  saveStatus = 'idle',
+  onRetrySave,
+  historyTo,
+}) {
   const pct = Math.round((attempt.totalScore / attempt.total) * 100);
 
   // Per-topic accuracy, weakest first (a preview of the dashboard's weak topics)
@@ -85,6 +93,36 @@ export default function QuizResults({ attempt, questions, onRetry }) {
             ))}
           </ul>
         </section>
+      )}
+
+      {saveStatus !== 'idle' && (
+        <div role="status" aria-live="polite" className="mt-5 rounded-xl border border-line bg-card px-5 py-4 text-sm">
+          {saveStatus === 'saving' && <p className="text-zinc-400">Saving your result…</p>}
+          {saveStatus === 'saved' && (
+            <p className="text-emerald-300">
+              Result saved to your history.{' '}
+              {historyTo && (
+                <Link to={historyTo} className="text-brand underline underline-offset-4">
+                  View history
+                </Link>
+              )}
+            </p>
+          )}
+          {saveStatus === 'error' && (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-amber-300">We couldn’t save this result.</p>
+              {onRetrySave && (
+                <button
+                  type="button"
+                  onClick={onRetrySave}
+                  className="rounded-md border border-line px-3 py-1.5 text-xs font-medium transition hover:bg-white/5"
+                >
+                  Try saving again
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       <div className="mt-6 flex flex-wrap gap-3">
