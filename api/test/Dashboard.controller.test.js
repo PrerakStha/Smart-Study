@@ -5,7 +5,7 @@ import { Document } from '../src/models/Document.js';
 vi.mock('../src/models/Document.js', () => ({
   Document: {
     aggregate: vi.fn(),
-    findOne: vi.fn(),
+    findOne: vi.fn(), find: vi.fn(() => ({ sort: () => ({ limit: () => ({ select: async () => [] }) }) })),
   },
 }));
 
@@ -95,3 +95,9 @@ describe('Dashboard Controller', () => {
     expect(response.data.stats.flashcards).toBe(0);
   });
 });
+vi.mock('../src/models/FlashcardProgress.js', () => ({
+  FlashcardProgress: { aggregate: vi.fn(async () => []) },
+}));
+vi.mock('../src/services/quizAttempt.service.js', () => ({
+  getQuizStats: vi.fn(async () => ({})),
+}));
