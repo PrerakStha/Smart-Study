@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('../models/Document.js', () => ({
-  Document: { aggregate: vi.fn(), findOne: vi.fn() },
+  Document: { aggregate: vi.fn(), findOne: vi.fn(), find: vi.fn(() => ({ sort: () => ({ limit: () => ({ select: async () => [] }) }) })) },
 }));
 
 
@@ -253,6 +253,8 @@ describe('getDashboardStats - scoping and response shape', () => {
     expect(body).toEqual({
       success: true,
       data: {
+        quiz: expect.any(Object),
+        progress: expect.any(Object),
         stats: {
           documents: 1,
           processing: 0,
@@ -284,3 +286,9 @@ describe('getDashboardStats - errors', () => {
     expect(res.json).not.toHaveBeenCalled();
   });
 });
+vi.mock('../models/FlashcardProgress.js', () => ({
+  FlashcardProgress: { aggregate: vi.fn(async () => []) },
+}));
+vi.mock('../services/quizAttempt.service.js', () => ({
+  getQuizStats: vi.fn(async () => ({})),
+}));
