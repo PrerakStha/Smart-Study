@@ -15,7 +15,8 @@ export const errorHandler = (err, _req, res, _next) => {
   }
 
   if (err.code === 11000) {
-    return res.status(409).json({ success: false, message: 'Email is already registered' });
+    const other = err.keyValue && !err.keyValue.email;
+    return res.status(409).json({ success: false, message: other ? 'That record already exists' : 'Email is already registered' });
   }
 
   if (err.name === 'ValidationError') {

@@ -10,6 +10,7 @@ import { Question } from '../models/Question.js';
 import { QuizAttempt } from '../models/QuizAttempt.js';
 import { Summary } from '../models/Summary.js';
 import { getQuizStats } from '../services/quizAttempt.service.js';
+import { removeFile } from '../services/storage/index.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -116,7 +117,8 @@ export const deleteAccount = asyncHandler(async (req, res) => {
   const userId = req.user._id;
   await checkPassword(userId, req.body?.password, 'password');
 
-  const docIds = (await Document.find({ userId }).select('_id')).map((d) => d._id);
+  const docs = await Document.find({ userId }).select('+fileUrl');
+  const docIds = docs.map((d) => d._id);
   const quizIds = (await Quiz.find({ userId }).select('_id')).map((q) => q._id);
 
   await Promise.all([
@@ -128,7 +130,9 @@ export const deleteAccount = asyncHandler(async (req, res) => {
     Summary.deleteMany({ documentId: { $in: docIds } }),
     Document.deleteMany({ userId }),
   ]);
-  await User.deleteOne({ _id: userId });
+  await Promise.all(
+  docs.filter((d) => d.fileUrl).map((d) => removeFile(d.fileUrl).catch(() => {}))
+);
 
   res.json({ success: true, message: 'Account deleted' });
 });
