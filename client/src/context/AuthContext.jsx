@@ -14,6 +14,7 @@ export function AuthProvider({ children }) {
     const token = localStorage.getItem(TOKEN_KEY);
     if (!token) {
       setLoading(false);
+
       return;
     }
     authApi
@@ -29,6 +30,7 @@ export function AuthProvider({ children }) {
     setUser(u);
     return u;
   }, []);
+
 
   const login = useCallback(
     async (credentials) => saveSession(await authApi.loginUser(credentials)),
@@ -46,6 +48,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const updateProfile = useCallback(async (payload) => {
+
     const res = await authApi.updateProfile(payload);
     const updated = res.data.data.user;
     setUser(updated);
@@ -56,22 +59,34 @@ export function AuthProvider({ children }) {
     await authApi.changePassword(payload);
   }, []);
 
-  const value = useMemo(
-    () => ({ user, loading, login, register, logout, updateProfile, changePassword }),
-    [user, loading, login, register, logout, updateProfile, changePassword]
-  );
-
-  const changeEmail = useCallback(async (payload) =>{
+  const changeEmail = useCallback(async (payload) => {
     const updated = await profileApi.changeEmail(payload);
     setUser(updated);
     return updated;
   }, []);
 
-  const deleteAccount = useCallback(async(payload)=>{
+
+  const deleteAccount = useCallback(async (payload) => {
     await profileApi.deleteAccount(payload);
     localStorage.removeItem(TOKEN_KEY);
     setUser(null);
   }, []);
+
+  const value = useMemo(
+    () => ({
+      user,
+      loading,
+      login,
+      register,
+      logout,
+      updateProfile,
+      changePassword,
+      changeEmail,
+
+      deleteAccount,
+    }),
+    [user, loading, login, register, logout, updateProfile, changePassword, changeEmail, deleteAccount]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
