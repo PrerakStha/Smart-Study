@@ -11,3 +11,7 @@ export const uploadOptionsSchema = z
     message: 'Choose at least one thing to generate',
     path: ['generate'],
   });
+  
+export const renameDocumentSchema = z.object({
+  fileName: z.string().trim().min(1, 'Enter a name').max(255, 'Name is too long'),
+});
