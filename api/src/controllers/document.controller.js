@@ -95,3 +95,11 @@ export const deleteDocument = asyncHandler(async (req, res) => {
 
   res.json({ success: true, message: 'Document deleted.' });
 });
+
+// PATCH /api/documents/:id   body: { fileName }
+export const renameDocument = asyncHandler(async (req, res) => {
+  const document = await findOwnedDocument(req);
+  document.fileName = cleanName(req.body.fileName);
+  await document.save();
+  res.json({ success: true, message: 'Document renamed', data: { document } });
+});
